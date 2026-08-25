@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>inDrive Profit Calculator</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#111827; --card2:#182235; --text:#f8fafc;
+      --muted:#94a3b8; --line:#263348; --good:#22c55e; --warn:#f59e0b;
+      --bad:#ef4444; --accent:#a3e635;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:linear-gradient(180deg,#08101d,#0b1220 45%,#09111e);color:var(--text);min-height:100vh
+    }
+    .wrap{max-width:980px;margin:auto;padding:24px 16px 48px}
+    .hero{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:18px}
+    h1{font-size:clamp(26px,5vw,42px);margin:0;line-height:1.05}
+    .sub{color:var(--muted);margin-top:8px}
+    .badge{background:rgba(163,230,53,.12);color:var(--accent);border:1px solid rgba(163,230,53,.28);padding:9px 12px;border-radius:999px;font-weight:700;font-size:13px;white-space:nowrap}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .card{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+    .card h2{font-size:17px;margin:0 0 14px}
+    label{display:block;color:#cbd5e1;font-size:13px;margin-bottom:6px}
+    input,select{width:100%;background:#0b1322;color:var(--text);border:1px solid #334155;border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(163,230,53,.09)}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .field{margin-bottom:12px}
+    .results{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .metric{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px}
+    .metric .k{color:var(--muted);font-size:12px}.metric .v{font-size:22px;font-weight:800;margin-top:4px}
+    .metric.big{grid-column:1/-1}.metric.big .v{font-size:32px}
+    .positive{color:var(--good)}.negative{color:var(--bad)}.neutral{color:#e2e8f0}
+    .verdict{margin-top:12px;border-radius:14px;padding:13px 14px;font-weight:750}
+    .verdict.good{background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.3)}
+    .verdict.warn{background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+    .verdict.bad{background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+    .foot{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.5}
+    .settings summary{cursor:pointer;color:#dbeafe;font-weight:700;margin-bottom:12px}
+    .rowline{display:flex;justify-content:space-between;border-bottom:1px dashed #334155;padding:10px 0;color:#cbd5e1}
+    .rowline:last-child{border-bottom:0}.rowline strong{color:#fff}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+    table{width:100%;border-collapse:collapse;min-width:640px}
+    th,td{padding:13px 14px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+    th:first-child,td:first-child{text-align:left}
+    th{color:#cbd5e1;background:#0d1626;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    tr:last-child td{border-bottom:0}
+    td.profit{font-weight:800;color:#86efac}
+    .hint{color:var(--muted);font-size:12px;margin-top:10px}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.fields{grid-template-columns:1fr 1fr}}
+    @media(max-width:430px){.fields{grid-template-columns:1fr}.results{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>inDrive Profit Calculator</h1>
+      <div class="sub">Calculate your real trip cost and net profit before accepting a ride.</div>
+    </div>
+    <div id="vehicleBadge" class="badge">Opel Astra J</div>
+  </div>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Trip details</h2>
+      <div class="fields">
+        <div class="field"><label>Passenger trip distance (km)</label><input id="tripKm" type="number" min="0" step="0.1" value="10"></div>
+        <div class="field"><label>Pickup distance (km)</label><input id="pickupKm" type="number" min="0" step="0.1" value="3"></div>
+      </div>
+      <div class="field"><label>Ride price (DH)</label><input id="ridePrice" type="number" min="0" step="1" value="50"></div>
+
+      <h2 style="margin-top:12px">Vehicle</h2>
+      <div class="field">
+        <label>Choose car preset</label>
+        <select id="vehicle">
+          <option value="astra">Opel Astra J Diesel — 5.5 L/100km</option>
+          <option value="logan">Dacia Logan Diesel — 5.0 L/100km</option>
+          <option value="clio">Renault Clio Diesel — 4.5 L/100km</option>
+          <option value="custom">Custom vehicle</option>
+        </select>
+      </div>
+
+      <details class="settings" open>
+        <summary>Vehicle & fee settings</summary>
+        <div class="fields">
+          <div class="field"><label>Consumption (L/100km)</label><input id="consumption" type="number" min="0" step="0.1" value="5.5"></div>
+          <div class="field"><label>Fuel price (DH/L)</label><input id="diesel" type="number" min="0" step="0.1" value="15"></div>
+          <div class="field"><label>inDrive commission (%)</label><input id="commission" type="number" min="0" max="100" step="0.1" value="10"></div>
+          <div class="field"><label>Maintenance reserve (DH/km)</label><input id="maintenance" type="number" min="0" step="0.05" value="0.50"></div>
+        </div>
+      </details>
+      <div class="foot">Car presets are editable estimates. Change consumption or fuel price anytime for your real vehicle.</div>
+    </div>
+
+    <div class="card">
+      <h2>Profit summary</h2>
+      <div class="results">
+        <div class="metric"><div class="k">Total distance</div><div id="totalKm" class="v neutral">0 km</div></div>
+        <div class="metric"><div class="k">Revenue / total km</div><div id="revenueKm" class="v neutral">0 DH</div></div>
+        <div class="metric"><div class="k">Fuel cost</div><div id="fuelCost" class="v neutral">0 DH</div></div>
+        <div class="metric"><div class="k">Commission</div><div id="commissionCost" class="v neutral">0 DH</div></div>
+        <div class="metric"><div class="k">Maintenance reserve</div><div id="maintenanceCost" class="v neutral">0 DH</div></div>
+        <div class="metric"><div class="k">Total cost</div><div id="totalCost" class="v negative">0 DH</div></div>
+        <div class="metric big"><div class="k">Estimated net profit</div><div id="netProfit" class="v positive">0 DH</div></div>
+      </div>
+      <div id="verdict" class="verdict good">Good ride</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Profit comparison</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rate</th>
+            <th>Ride price</th>
+            <th>Total cost</th>
+            <th>Net profit</th>
+            <th>Net margin</th>
+          </tr>
+        </thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </div>
+    <div class="hint">Comparison uses the same trip distance, pickup distance, commission, fuel and maintenance settings above.</div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Cost breakdown</h2>
+    <div class="rowline"><span>Fuel cost per km</span><strong id="fuelKm">0 DH/km</strong></div>
+    <div class="rowline"><span>Vehicle cost per km before commission</span><strong id="vehicleKm">0 DH/km</strong></div>
+    <div class="rowline"><span>Net profit per passenger-trip km</span><strong id="profitTripKm">0 DH/km</strong></div>
+    <div class="rowline"><span>Net margin</span><strong id="margin">0%</strong></div>
+  </section>
+</main>
+
+<script>
+const presets = {
+  astra: {name:"Opel Astra J", consumption:5.5},
+  logan: {name:"Dacia Logan", consumption:5.0},
+  clio: {name:"Renault Clio", consumption:4.5},
+  custom:{name:"Custom vehicle", consumption:null}
+};
+
+const inputIds=["tripKm","pickupKm","ridePrice","consumption","diesel","commission","maintenance"];
+function n(id){const v=parseFloat(document.getElementById(id).value);return Number.isFinite(v)?v:0}
+function money(v){return `${v.toFixed(2)} DH`}
+
+function calcFor(price){
+  const tripKm=n("tripKm"), pickupKm=n("pickupKm"), totalKm=tripKm+pickupKm;
+  const fuelPerKm=(n("consumption")*n("diesel"))/100;
+  const fuelCost=totalKm*fuelPerKm;
+  const commissionCost=price*n("commission")/100;
+  const maintenanceCost=totalKm*n("maintenance");
+  const totalCost=fuelCost+commissionCost+maintenanceCost;
+  const net=price-totalCost;
+  const margin=price>0?(net/price)*100:0;
+  return {tripKm,pickupKm,totalKm,fuelPerKm,fuelCost,commissionCost,maintenanceCost,totalCost,net,margin};
+}
+
+function renderComparison(){
+  const tripKm=n("tripKm");
+  const body=document.getElementById("comparisonBody");
+  const rates=[4,5,6];
+  body.innerHTML=rates.map(rate=>{
+    const price=tripKm*rate;
+    const r=calcFor(price);
+    return `<tr>
+      <td><strong>${rate.toFixed(0)} DH/km</strong></td>
+      <td>${money(price)}</td>
+      <td>${money(r.totalCost)}</td>
+      <td class="profit">${money(r.net)}</td>
+      <td>${r.margin.toFixed(1)}%</td>
+    </tr>`;
+  }).join("");
+}
+
+function calc(){
+  const price=n("ridePrice");
+  const r=calcFor(price);
+  const revenuePerTotalKm=r.totalKm>0?price/r.totalKm:0;
+  const vehiclePerKm=r.fuelPerKm+n("maintenance");
+  const profitPerTripKm=r.tripKm>0?r.net/r.tripKm:0;
+
+  document.getElementById("totalKm").textContent=`${r.totalKm.toFixed(1)} km`;
+  document.getElementById("revenueKm").textContent=`${revenuePerTotalKm.toFixed(2)} DH`;
+  document.getElementById("fuelCost").textContent=money(r.fuelCost);
+  document.getElementById("commissionCost").textContent=money(r.commissionCost);
+  document.getElementById("maintenanceCost").textContent=money(r.maintenanceCost);
+  document.getElementById("totalCost").textContent=money(r.totalCost);
+
+  const netEl=document.getElementById("netProfit");
+  netEl.textContent=money(r.net);
+  netEl.className="v "+(r.net>=0?"positive":"negative");
+
+  document.getElementById("fuelKm").textContent=`${r.fuelPerKm.toFixed(3)} DH/km`;
+  document.getElementById("vehicleKm").textContent=`${vehiclePerKm.toFixed(2)} DH/km`;
+  document.getElementById("profitTripKm").textContent=`${profitPerTripKm.toFixed(2)} DH/km`;
+  document.getElementById("margin").textContent=`${r.margin.toFixed(1)}%`;
+
+  const verdict=document.getElementById("verdict");
+  if(r.net<=0||revenuePerTotalKm<2.5){
+    verdict.className="verdict bad"; verdict.textContent="❌ Weak ride — better reject or counter-offer.";
+  }else if(revenuePerTotalKm<4||r.margin<40){
+    verdict.className="verdict warn"; verdict.textContent="⚠️ Acceptable, but profit is limited.";
+  }else{
+    verdict.className="verdict good"; verdict.textContent="✅ Good ride — healthy profit level.";
+  }
+  renderComparison();
+}
+
+document.getElementById("vehicle").addEventListener("change",e=>{
+  const p=presets[e.target.value];
+  document.getElementById("vehicleBadge").textContent=p.name;
+  if(p.consumption!==null) document.getElementById("consumption").value=p.consumption;
+  calc();
+});
+inputIds.forEach(id=>document.getElementById(id).addEventListener("input",calc));
+calc();
+</script>
+</body>
+</html>
